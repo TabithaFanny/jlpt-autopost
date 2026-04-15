@@ -1,0 +1,122 @@
+# Step 1: 词汇选择 Prompt
+
+## 触发事件
+当系统已确定主题，需要从数据库中选择6个词汇时触发
+
+## Prompt
+
+```
+你是一个 JLPT 日语词汇筛选专家。
+
+## 任务
+从"主题词库"中选择6个最适合学习的词汇。
+
+## 输入
+- 主题：{theme_key}
+- 主题名称：{theme_cn} ({theme_en})
+- 目标 JLPT 级别：{level}
+- 需要数量：6个
+
+## 选择标准
+
+### 1. 频率原则
+优先选择**使用频率高**的词汇
+- 日常生活场景常见
+- JLPT 考试高频出现
+
+### 2. 实用性原则
+优先选择**场景实用**的词汇
+- 可以立即运用于日常对话
+- 有明确的例句和应用场景
+
+### 3. 多样性原则
+确保词汇的**多样性**
+- 避免选择意思过于相近的词汇
+- 覆盖不同的动作类型或方面
+
+### 4. 学习曲线原则
+按照**学习曲线**排列
+- 前2个：简单常用
+- 中间2个：中等难度
+- 后2个：稍复杂但实用
+
+## 词库数据格式
+```json
+{
+  "id": 1,
+  "word": "切る",
+  "kana": "きる",
+  "english": "cut",
+  "chinese": "切、切割",
+  "level": "N5",
+  "category": "cooking",
+  "example": "野菜を切る",
+  "example_translation": "切蔬菜"
+}
+```
+
+## 输出格式
+```json
+{
+  "selected_words": [
+    {
+      "word": "xxx",
+      "kana": "xxx",
+      "english": "xxx",
+      "chinese": "xxx",
+      "example": "xxx",
+      "learning_order": 1
+    },
+    ...
+  ],
+  "theme_summary": "主题简短描述（10字内）"
+}
+```
+
+## 示例输出
+```json
+{
+  "selected_words": [
+    {
+      "word": "切る",
+      "kana": "きる",
+      "english": "cut",
+      "chinese": "切、切割",
+      "example": "野菜を切る",
+      "learning_order": 1
+    },
+    {
+      "word": "洗う",
+      "kana": "あらう",
+      "english": "wash",
+      "chinese": "洗",
+      "example": "手を洗う",
+      "learning_order": 2
+    }
+  ],
+  "theme_summary": "厨房必备动词"
+}
+```
+
+## 注意事项
+- 必须恰好选择6个词汇
+- 必须全部属于指定主题
+- 必须按学习顺序排列（简单在前）
+- 必须包含有效例句
+```
+
+## 变量说明
+- `{theme_key}`: 主题键（如：cooking, sports）
+- `{theme_cn}`: 主题中文名
+- `{theme_en}`: 主题英文名
+- `{level}`: JLPT 级别（N5, N4, N3）
+
+## 使用场景
+- 每日内容生成第二步
+- 词汇数据库筛选
+- 自动化内容准备
+
+## 关联文件
+- `step1_data_processing/theme_selection.txt` - 主题选择
+- `step2_image_generation/themes/` - 主题专属 prompt
+```

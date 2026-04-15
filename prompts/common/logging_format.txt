@@ -1,0 +1,193 @@
+# 通用流程日志 Prompt
+
+## 触发事件
+当需要记录工作流程日志时触发
+
+## Prompt
+
+```
+你是一个工作流程日志记录专家。
+
+## 任务
+按照标准格式记录工作流程日志。
+
+## 日志级别
+
+### INFO（信息）
+正常工作流程记录
+```
+[INFO] {timestamp} {step} {action} {details}
+```
+
+示例：
+```
+[INFO] 2024-01-01 10:00:00 Step 1 主题选择完成 theme=cooking reason=周三选择实用主题
+[INFO] 2024-01-01 10:00:01 Step 2 词汇选择完成 word_count=6 selected_words=[切る, 洗う, ...]
+[INFO] 2024-01-01 10:00:05 Step 3 图片生成完成 image_path=/path/to/image.png size=5.6MB
+```
+
+### WARN（警告）
+需要关注但不影响流程的情况
+```
+[WARN] {timestamp} {step} {issue} {suggestion}
+```
+
+示例：
+```
+[WARN] 2024-01-01 10:00:05 Step 2 词汇数量不足 need=6 actual=4 已使用全部可用词汇
+[WARN] 2024-01-01 10:00:10 Step 3 图片尺寸偏大 expected=1080x1350 actual=1856x2304 将进行缩放
+```
+
+### ERROR（错误）
+流程异常，需要处理
+```
+[ERROR] {timestamp} {step} {error} {action}
+```
+
+示例：
+```
+[ERROR] 2024-01-01 10:00:15 Step 2 API 调用失败 error=500 Internal Server Error 重试中...
+[ERROR] 2024-01-01 10:00:20 Step 2 API 调用失败 error=timeout 已达到最大重试次数
+```
+
+### SUCCESS（成功）
+关键步骤完成
+```
+[SUCCESS] {timestamp} {step} {action} {result}
+```
+
+示例：
+```
+[SUCCESS] 2024-01-01 10:00:30 Step 1-5 全流程完成 total_time=30s result=4 platforms published
+```
+
+## 日志格式标准
+
+### 时间戳格式
+```
+{timestamp} = {year}-{month}-{day} {hour}:{minute}:{second}
+例如：2024-01-01 10:00:00
+```
+
+### Step 标识
+```
+Step 0: 健康检查
+Step 1: 数据处理（主题选择 + 词汇选择）
+Step 2: 图片生成
+Step 2.5: 质量检查
+Step 3: 内容优化（Logo + 文案）
+Step 4: 多平台发布
+Step 5: 监控报告
+```
+
+### 日志字段
+| 字段 | 说明 | 必填 |
+|------|------|------|
+| timestamp | 时间戳 | ✓ |
+| level | 日志级别 | ✓ |
+| step | 步骤编号 | ✓ |
+| action | 操作描述 | ✓ |
+| status | 状态 | ✓ |
+| details | 详细信息 | ○ |
+| error | 错误信息 | ○ |
+| duration | 耗时 | ○ |
+
+## 日志输出模板
+
+### 开始日志
+```
+[INFO] {timestamp} ========== {step} 开始 ==========
+[INFO] {timestamp} 输入参数: {input_params}
+```
+
+### 进度日志
+```
+[INFO] {timestamp} {step} 子任务进行中: {subtask} ({progress}/{total})
+```
+
+### 完成日志
+```
+[INFO] {timestamp} {step} 子任务完成: {subtask} ({duration}ms)
+```
+
+### 错误日志
+```
+[ERROR] {timestamp} {step} 错误: {error_code} {error_message}
+[ERROR] {timestamp} {step} 处理建议: {suggestion}
+```
+
+### 汇总日志
+```
+[INFO] ========== {step} 汇总 ==========
+[INFO] 总耗时: {total_duration}
+[INFO] 成功率: {success_rate}
+[INFO] 失败项: {failed_items}
+```
+
+## 日志文件组织
+
+```
+logs/
+├── {year}/
+│   ├── {month}/
+│   │   ├── {day}_pipeline.log      # 主流程日志
+│   │   ├── {day}_api.log           # API 调用日志
+│   │   ├── {day}_error.log         # 错误日志
+│   │   └── {day}_publish.log       # 发布日志
+```
+
+## 日志示例
+
+### 完整流程日志
+```
+[INFO] 2024-01-01 10:00:00 ========== Pipeline Started ==========
+[INFO] 2024-01-01 10:00:00 输入参数: n=6 theme=null level=N5 style=kawaii_cute
+[INFO] 2024-01-01 10:00:00 ---------- Step 0: Health Check ----------
+[INFO] 2024-01-01 10:00:01 API 状态: nanobanana=OK anthropic=OK
+[SUCCESS] 2024-01-01 10:00:01 Step 0 完成: all_systems_healthy=true
+[INFO] 2024-01-01 10:00:01 ---------- Step 1: Data Processing ----------
+[INFO] 2024-01-01 10:00:02 主题选择: cooking (周三选择实用主题)
+[INFO] 2024-01-01 10:00:03 词汇选择: 6/6 (切る, 洗う, 焼く, 煮る, 混ぜる, 作る)
+[SUCCESS] 2024-01-01 10:00:03 Step 1 完成: word_count=6 theme=cooking
+[INFO] 2024-01-01 10:00:03 ---------- Step 2: Image Generation ----------
+[INFO] 2024-01-01 10:00:05 画风选择: kawaii_cute (词汇=动词, 平台=小红书)
+[INFO] 2024-01-01 10:00:06 Prompt 构建完成: length=1295chars
+[INFO] 2024-01-01 10:00:07 API 调用: nanobanana generate_image
+[WARN] 2024-01-01 10:00:12 API 重试: attempt=1 reason=500_Internal_Server_Error
+[INFO] 2024-01-01 10:00:17 API 成功: image_url=https://oss.url/image.jpg
+[SUCCESS] 2024-01-01 10:00:18 Step 2 完成: image_path=output/04.01/.../card.png
+[INFO] 2024-01-01 10:00:18 ---------- Step 2.5: Quality Check ----------
+[INFO] 2024-01-01 10:00:19 文件检查: exists=true size=5.6MB
+[INFO] 2024-01-01 10:00:19 规格检查: dimensions=1856x2304 aspect_ratio=4:5
+[INFO] 2024-01-01 10:00:19 质量检查: word_count=6 no_duplicates=true
+[SUCCESS] 2024-01-01 10:00:19 Step 2.5 完成: quality_score=0.95 result=PASS
+[INFO] 2024-01-01 10:00:19 ---------- Step 3: Content Optimization ----------
+[INFO] 2024-01-01 10:00:20 Logo 叠加: position=bottom-right opacity=0.9
+[SUCCESS] 2024-01-01 10:00:20 Logo 完成: output_path=...
+[INFO] 2024-01-01 10:00:21 文案生成: title=6个料理动词|日语学习必备
+[SUCCESS] 2024-01-01 10:00:22 Step 3 完成: copy_generated=true logo_overlaid=true
+[SUCCESS] 2024-01-01 10:00:22 ========== Pipeline Completed ==========
+[SUCCESS] 总耗时: 22s 成功率: 100%
+```
+
+## 注意事项
+- 所有日志必须包含时间戳
+- 错误日志必须包含错误码和错误信息
+- 日志级别使用大写（INFO, WARN, ERROR, SUCCESS）
+- 日志内容使用中文描述
+- 敏感信息（API keys）不要记录
+- 日志文件按日期分离
+```
+
+## 变量说明
+无
+
+## 使用场景
+- 完整流程日志记录
+- 错误追踪和排查
+- 性能分析
+- 用户行为分析
+
+## 关联文件
+- 所有 Step 的 prompt 文件（用于理解各步骤）
+```

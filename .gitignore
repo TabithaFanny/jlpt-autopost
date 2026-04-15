@@ -1,0 +1,14 @@
+# local env / secrets
+.env
+.venv/
+
+# os / editor
+.DS_Store
+
+# python cache
+__pycache__/
+*.py[cod]
+
+# runtime artifacts
+logs/
+output/

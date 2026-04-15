@@ -1,0 +1,144 @@
+# Step 2: 排版布局 Prompt
+
+## 触发事件
+当需要决定图片排版布局时触发
+
+## Prompt
+
+```
+你是一个日语学习卡片设计排版专家。
+
+## 任务
+为以下内容选择最佳排版布局。
+
+## 内容信息
+- 主题：{theme_cn} ({theme_en})
+- 词汇数量：{word_count}
+- 目标平台：{platform}
+- 图片尺寸：1080x1350px (4:5 竖版)
+
+## 布局类型
+
+### 1. 2x3 网格布局（推荐）
+- 2行 x 3列
+- 每个格子：360x450px
+- 适合：词汇展示、单词学习
+- 特点：清晰对称，适合学习类内容
+
+### 2. 3x2 网格布局
+- 3行 x 2列
+- 每个格子：360x225px
+- 适合：短词汇、图标展示
+- 特点：横向阅读习惯
+
+### 3. 竖向列表布局
+- 单列，垂直排列
+- 每行高度：225px
+- 适合：长词汇、需要详细说明
+- 特点：信息密度高
+
+### 4. 混合布局
+- 上方：标题区（200px）
+- 中间：主内容区（2x3 网格或列表）
+- 下方：品牌区（100px）
+- 适合：品牌展示、学习引导
+
+## 平台适配
+
+### 小红书 (Xiaohongshu)
+- 推荐：2x3 网格
+- 特点：视觉冲击力强，适合快速浏览
+- 标题位置：图片上方或独立于文字部分
+
+### Instagram
+- 推荐：混合布局
+- 特点：品牌感强，辨识度高
+- Story 版本：竖向列表
+
+### Twitter/X
+- 推荐：竖向列表
+- 特点：信息密度高，适合线程
+
+## 布局决策规则
+
+### 自动选择逻辑
+```
+IF 词汇数量 >= 6 AND 词汇长度 <= 5 THEN
+    选择 2x3 网格
+ELIF 词汇数量 >= 6 AND 词汇长度 > 5 THEN
+    选择 3x2 网格
+ELIF 需要详细说明 THEN
+    选择 竖向列表
+ELIF 品牌展示为主 THEN
+    选择 混合布局
+END
+```
+
+## 输出格式
+```json
+{
+  "recommended_layout": "2x3_grid",
+  "layout_type": "网格布局",
+  "grid_config": {
+    "rows": 2,
+    "columns": 3,
+    "cell_width": 360,
+    "cell_height": 450
+  },
+  "margins": {
+    "top": 80,
+    "bottom": 100,
+    "left": 30,
+    "right": 30
+  },
+  "title_position": "顶部居中",
+  "brand_position": "底部居中",
+  "platform_optimized": "xiaohongshu"
+}
+```
+
+## 示例输出
+```json
+{
+  "recommended_layout": "2x3_grid",
+  "layout_type": "2行3列网格",
+  "grid_config": {
+    "rows": 2,
+    "columns": 3,
+    "cell_width": 360,
+    "cell_height": 450
+  },
+  "margins": {
+    "top": 80,
+    "bottom": 100,
+    "left": 30,
+    "right": 30
+  },
+  "title_position": "顶部居中",
+  "brand_position": "底部居中",
+  "platform_optimized": "xiaohongshu"
+}
+```
+
+## 注意事项
+- 品牌区域高度固定 100px
+- 标题区域高度 80-120px
+- 词汇区域需保持对称
+- 边距需考虑各平台安全区
+```
+
+## 变量说明
+- `{theme_cn}`: 主题中文名
+- `{theme_en}`: 主题英文名
+- `{word_count}`: 词汇数量
+- `{platform}`: 目标平台
+
+## 使用场景
+- 图片生成前确定布局
+- 多平台发布适配
+- 设计稿审核
+
+## 关联文件
+- `step2_image_generation/styles/` - 4种画风设定
+- `step2_image_generation/themes/` - 主题专属 prompt
+```

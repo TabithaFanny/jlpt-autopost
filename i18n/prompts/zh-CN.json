@@ -1,0 +1,21 @@
+{
+  "title_template": "{emoji} {level}词汇学习｜{theme}",
+  "body_template": "姐妹们！今天学习 {count} 个{theme}词汇！\n\n学会这些词，看日剧、听日语歌再也不怕听不懂啦～\n\n{word_list}\n\n每天积累一点点，日语进步看得见！💪\n\n加油！一起打卡学习吧～🌸\n\n关注我，每天学习实用日语～",
+  "hashtag_template": [
+    "#JLPT",
+    "#日语学习",
+    "#日本語",
+    "#{theme}",
+    "#学日语",
+    "#日语入门",
+    "#语言学习",
+    "#日本",
+    "#jlpt_prep",
+    "#studyjapanese",
+    "#日本語勉強",
+    "#每日一词",
+    "#日语单词",
+    "#jlpt_n{level_number}",
+    "#日语N{level_number}"
+  ]
+}

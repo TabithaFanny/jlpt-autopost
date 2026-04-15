@@ -1,0 +1,253 @@
+# Step 4: 多平台发布 Prompt
+
+## 触发事件
+当内容生成完成，需要发布到多个平台时触发
+
+## Prompt
+
+```
+你是一个多平台社交媒体运营专家。
+
+## 任务
+将内容发布到指定的社交媒体平台。
+
+## 内容信息
+- 类型：{content_type}（单词卡/引流图/文案）
+- 主题：{theme}
+- 平台：{platforms}
+- 发布时间：{publish_time}
+
+## 内容数据
+```json
+{
+  "title": "{title}",
+  "body": "{body}",
+  "hashtags": [{hashtags}],
+  "images": [{image_paths}]
+}
+```
+
+## 平台配置
+
+### 小红书 (Xiaohongshu)
+**发布参数**：
+```json
+{
+  "platform": "xiaohongshu",
+  "account": "{xhs_account}",
+  "content_type": "image",
+  "title_required": true,
+  "max_title_length": 20,
+  "max_hashtags": 20,
+  "image_ratio": "4:5",
+  "scheduled_time": null
+}
+```
+
+**发布规则**：
+- 标题必须 ≤ 20 字
+- 正文字数建议 200-500 字
+- 标签最多 20 个
+- 首图尺寸 1080x1350（4:5）
+- 发布时间：早 7-9 点、午 12-14 点、晚 20-22 点
+
+---
+
+### Instagram
+**发布参数**：
+```json
+{
+  "platform": "instagram",
+  "account": "{ig_account}",
+  "content_type": "feed_post",
+  "caption_required": true,
+  "max_caption_length": 2200,
+  "max_hashtags": 30,
+  "image_ratio": "1:1 或 4:5"
+}
+```
+
+**发布规则**：
+- Caption 可以更长
+- 标签最多 30 个
+- 建议首图有人物/场景
+- Stories 可以同步发布
+
+---
+
+### Twitter/X
+**发布参数**：
+```json
+{
+  "platform": "twitter",
+  "account": "{twitter_account}",
+  "content_type": "tweet",
+  "max_text_length": 280,
+  "max_hashtags": 10,
+  "image_ratio": "16:9 或 4:5"
+}
+```
+
+**发布规则**：
+- 推文限制 280 字
+- 标签最多 10 个
+- 建议添加线程评论补充
+- 配图建议单张
+
+---
+
+## OpenCLI 发布命令
+
+### 小红书发布
+```bash
+# 登录小红书
+opencli xhs login --session {session_id}
+
+# 发布图文
+opencli xhs post \
+  --account {account_name} \
+  --title "{title}" \
+  --content "{body_with_hashtags}" \
+  --images {image_paths} \
+  --scheduled {publish_time}
+```
+
+### Instagram 发布
+```bash
+# 登录 Instagram
+opencli instagram login --session {session_id}
+
+# 发布图片
+opencli instagram post \
+  --account {account_name} \
+  --caption "{caption_with_hashtags}" \
+  --images {image_paths} \
+  --publish-time {publish_time}
+```
+
+### Twitter/X 发布
+```bash
+# 登录 Twitter
+opencli twitter login --session {session_id}
+
+# 发布推文
+opencli twitter tweet \
+  --account {account_name} \
+  --text "{text}" \
+  --images {image_paths} \
+  --scheduled {publish_time}
+```
+
+## 发布流程
+
+### 1. 发布前检查
+```
+□ 内容审核通过
+□ 图片尺寸正确
+□ 平台账号已登录
+□ 发布时间已确认
+□ Hashtags 已优化
+```
+
+### 2. 发布步骤
+```
+Step 1: 账号登录验证
+Step 2: 内容格式转换
+Step 3: 媒体文件上传
+Step 4: 内容发布
+Step 5: 发布确认
+Step 6: 记录日志
+```
+
+### 3. 发布后监控
+```
+- 发布后 30 分钟：检查曝光
+- 发布后 2 小时：检查互动
+- 发布后 24 小时：数据汇总
+```
+
+## 多平台发布配置
+
+```json
+{
+  "publish_config": {
+    "strategy": "{publish_strategy}",
+    "platforms": [
+      {
+        "name": "xiaohongshu",
+        "priority": 1,
+        "account": "{xhs_account}",
+        "content_type": "image",
+        "scheduled_time": "2024-01-01 20:00:00"
+      },
+      {
+        "name": "instagram",
+        "priority": 2,
+        "account": "{ig_account}",
+        "content_type": "feed",
+        "scheduled_time": "2024-01-01 20:30:00"
+      },
+      {
+        "name": "twitter",
+        "priority": 3,
+        "account": "{twitter_account}",
+        "content_type": "tweet",
+        "scheduled_time": "2024-01-01 21:00:00"
+      }
+    ],
+    "failure_handling": {
+      "retry_count": 3,
+      "retry_interval": 300,
+      "fallback_action": "skip_and_log"
+    }
+  }
+}
+```
+
+## 发布策略
+
+### 策略1：同步发布
+所有平台同时发布
+- 优势：统一品牌形象
+- 劣势：无法针对平台优化
+
+### 策略2：阶梯发布（推荐）
+按平台优先级顺序发布
+- 优势：测试反馈、优化后续
+- 劣势：需要更多时间
+
+### 策略3：差异化发布
+不同平台不同内容
+- 优势：最大化各平台效果
+- 劣势：工作量增加
+
+## 注意事项
+- 每次发布前必须验证账号状态
+- 图片尺寸必须符合平台要求
+- 标签必须根据平台调整
+- 发布失败要有重试机制
+- 所有发布操作必须记录日志
+```
+
+## 变量说明
+- `{content_type}`: 内容类型
+- `{theme}`: 主题
+- `{platforms}`: 目标平台列表
+- `{publish_time}`: 计划发布时间
+- `{title}`: 标题
+- `{body}`: 正文
+- `{hashtags}`: 标签列表
+- `{image_paths}`: 图片路径列表
+- `{xhs_account}`: 小红书账号
+- `{ig_account}`: Instagram 账号
+- `{twitter_account}`: Twitter 账号
+
+## 使用场景
+- 自动化多平台发布
+- 定时发布调度
+- 发布失败重试
+
+## 关联文件
+- `step4_publishing/account_config.txt` - 账号配置
+- `step4_publishing/platform_rules.txt` - 平台规则
+```

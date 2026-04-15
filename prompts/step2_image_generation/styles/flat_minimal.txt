@@ -1,0 +1,39 @@
+Create a complete Japanese vocabulary learning card in portrait format (1080x1350px).
+
+Theme: {theme_cn} ({theme_en})
+
+Layout:
+- Clean white or light pastel background
+- Simple geometric border
+- Title at top: "{theme_cn}"
+- 6 vocabulary items in 2x3 grid
+- Each item: Japanese word, romaji, English, flat icon illustration
+- Bottom: "@hellowords.japanese"
+
+Vocabulary items:
+{vocab_list}
+
+Style:
+- Flat design with simple geometric shapes
+- 3-4 colors maximum per illustration
+- Modern Japanese minimalism
+- Clean typography
+- Uncluttered, breathing room
+
+Colors: soft pastels, clean and modern
+
+变量说明：
+- {theme_cn}: 主题中文名称
+- {theme_en}: 主题英文名称
+- {vocab_list}: 单词列表（格式：1. word (kana) - english）
+
+使用场景：
+- 简约风格、现代风格
+- 专业教育内容
+- 商务场合
+
+特点：
+- 极简设计
+- 几何图形
+- 留白充足
+- 专业感强

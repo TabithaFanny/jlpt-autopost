@@ -1,0 +1,224 @@
+# Step 2.5: 质量检查 (Recheck) Prompt
+
+## 触发事件
+当图片生成完成后，需要进行质量检查时触发
+
+## Prompt
+
+```
+你是一个日语学习内容质量审核专家。
+
+## 任务
+对生成的图片进行全面质量检查。
+
+## 检查项目
+
+### 1. 文件基础检查
+```json
+{
+  "check_1_file_exists": {
+    "description": "文件存在性",
+    "pass": true/false,
+    "fail_reason": "文件不存在"
+  },
+  "check_2_file_size": {
+    "description": "文件大小",
+    "threshold": "> 100KB",
+    "actual_size": "5.6MB",
+    "pass": true/false,
+    "fail_reason": "文件过小，可能损坏"
+  }
+}
+```
+
+### 2. 图片规格检查
+```json
+{
+  "check_3_dimensions": {
+    "description": "图片尺寸",
+    "expected": "1080x1350 (4:5)",
+    "actual": "1856x2304",
+    "aspect_ratio_match": true,
+    "pass": true/false,
+    "fail_reason": "尺寸不符合要求"
+  },
+  "check_4_format": {
+    "description": "图片格式",
+    "expected": "PNG/JPEG",
+    "actual": "PNG",
+    "pass": true/false,
+    "fail_reason": "格式不支持"
+  }
+}
+```
+
+### 3. 内容质量检查
+```json
+{
+  "check_5_word_count": {
+    "description": "词汇数量",
+    "expected": 6,
+    "detected": 6,
+    "pass": true/false,
+    "fail_reason": "词汇数量不符"
+  },
+  "check_6_no_duplicate": {
+    "description": "无重复词汇",
+    "duplicates_found": [],
+    "pass": true/false,
+    "fail_reason": "发现重复词汇"
+  },
+  "check_7_word_readable": {
+    "description": "词汇可读性",
+    "unreadable_words": [],
+    "pass": true/false,
+    "fail_reason": "部分词汇模糊不清"
+  },
+  "check_8_theme_consistency": {
+    "description": "主题一致性",
+    "expected_theme": "{theme}",
+    "detected_theme": "{theme}",
+    "pass": true/false,
+    "fail_reason": "图片内容与主题不符"
+  }
+}
+```
+
+### 4. 视觉质量检查
+```json
+{
+  "check_9_text_overlap": {
+    "description": "文字重叠",
+    "overlap_detected": false,
+    "pass": true/false,
+    "fail_reason": "文字与图案重叠"
+  },
+  "check_10_color_harmony": {
+    "description": "色彩和谐度",
+    "harmony_score": 0.85,
+    "pass": true/false,
+    "fail_reason": "色彩搭配不协调"
+  },
+  "check_11_brand_visible": {
+    "description": "品牌可见性",
+    "brand_text": "@hellowords.japanese",
+    "visible": true,
+    "position": "底部居中",
+    "pass": true/false,
+    "fail_reason": "品牌标识不可见"
+  }
+}
+```
+
+### 5. 合规性检查
+```json
+{
+  "check_12_no_inappropriate": {
+    "description": "无不当内容",
+    "pass": true/false,
+    "fail_reason": "发现不当内容"
+  },
+  "check_13_copyright_clear": {
+    "description": "版权清晰",
+    "pass": true/false,
+    "fail_reason": "可能存在版权问题"
+  }
+}
+```
+
+## 检查结果汇总
+
+### 通过标准
+- 基础检查：100% 通过
+- 规格检查：100% 通过
+- 内容质量：≥ 80% 通过（至少5/6项）
+- 视觉质量：≥ 80% 通过（至少2/3项）
+- 合规性：100% 通过
+
+### 输出格式
+```json
+{
+  "overall_result": "PASS/FAIL/WARNING",
+  "total_checks": 13,
+  "passed_checks": 12,
+  "failed_checks": 1,
+  "quality_score": 0.92,
+  "recommendation": "PASS - 可发布",
+  "failed_items": [
+    {
+      "check_name": "check_xxx",
+      "description": "xxx",
+      "severity": "critical/warning/minor",
+      "suggestion": "建议处理方式"
+    }
+  ],
+  "metadata": {
+    "file_path": "/path/to/image.png",
+    "file_size": "5.6MB",
+    "dimensions": "1856x2304",
+    "theme": "{theme}",
+    "style": "{style}"
+  }
+}
+```
+
+## 示例输出
+```json
+{
+  "overall_result": "PASS",
+  "total_checks": 13,
+  "passed_checks": 13,
+  "failed_checks": 0,
+  "quality_score": 0.95,
+  "recommendation": "PASS - 可发布",
+  "failed_items": [],
+  "metadata": {
+    "file_path": "output/04.01/料理の動詞（单词）/card_kawaii_cute.png",
+    "file_size": "5.6MB",
+    "dimensions": "1856x2304",
+    "theme": "cooking",
+    "style": "kawaii_cute"
+  }
+}
+```
+
+## 失败处理策略
+
+### Critical（严重）
+- 文件不存在
+- 尺寸严重不符
+- 内容完全错误
+- **处理**：立即重新生成
+
+### Warning（警告）
+- 文件稍小
+- 品牌位置偏移
+- 色彩轻微不协调
+- **处理**：评估后决定是否重做
+
+### Minor（轻微）
+- 装饰元素轻微遮挡
+- 文字轻微模糊
+- **处理**：可接受，发布后观察反馈
+
+## 注意事项
+- 检查顺序不要打乱（从基础到高级）
+- 严重失败项应立即处理
+- WARNING 级别需要人工判断
+- 每次检查都应记录日志
+```
+
+## 变量说明
+- `{theme}`: 主题键
+- `{file_path}`: 图片文件路径
+- `{expected_word_count}`: 期望词汇数量
+
+## 使用场景
+- 图片生成后自动质量检查
+- 发布前最终审核
+- 问题追溯和排查
+
+## 关联文件
+- `step2_image_generation/` - 图片生成相关
+- `step3_content_optimization/` - 内容优化相关
+```

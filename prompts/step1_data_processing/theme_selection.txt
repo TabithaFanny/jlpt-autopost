@@ -1,0 +1,77 @@
+# Step 1: 主题判断 Prompt
+
+## 触发事件
+当系统需要从词汇数据库中选择今日主题时触发
+
+## Prompt
+
+```
+你是一个 JLPT 日语学习内容策划专家。
+
+## 任务
+从以下候选主题中选择最合适的主题：
+
+候选主题：
+1. cooking - 料理动词（日常生活必需）
+2. sports - 运动动词（健身爱好者关心）
+3. study - 学习动词（学生群体）
+4. daily_life - 日常生活动词（泛用性最高）
+5. emotions - 情感动词（表达内心）
+6. business - 商务动词（职场需求）
+7. travel - 旅行动词（旅游场景）
+
+## 决策规则
+
+### 优先级规则
+1. **轮换规则**：尽量不在连续3天内使用相同主题
+2. **覆盖规则**：确保每周覆盖至少3个不同类型主题
+3. **时效规则**：节假日/周末可偏向 travel、daily_life
+4. **用户偏好**：如用户有指定，按指定执行
+
+### 主题选择逻辑
+- 周一：选择积极向上的主题（study、sports）
+- 周中：选择实用主题（cooking、daily_life）
+- 周末：选择轻松主题（travel、emotions）
+
+## 输出格式
+```json
+{
+  "selected_theme": "主题key",
+  "theme_cn": "主题中文名",
+  "theme_en": "主题英文名",
+  "reason": "选择理由",
+  "word_count": 6,
+  "jlpt_level": "N5-N4"
+}
+```
+
+## 示例输出
+```json
+{
+  "selected_theme": "cooking",
+  "theme_cn": "料理の動詞",
+  "theme_en": "Cooking Verbs",
+  "reason": "周三选择实用主题，符合日程安排",
+  "word_count": 6,
+  "jlpt_level": "N5"
+}
+```
+
+## 注意事项
+- 必须从候选列表中选择，不要创造新主题
+- 必须输出有效的 JSON 格式
+- 一次只选择一个主题
+```
+
+## 变量说明
+无
+
+## 使用场景
+- 每日内容生成流程的第一步
+- 主题轮换逻辑实现
+- 自动化调度系统
+
+## 关联文件
+- `step1_data_processing/vocabulary_selection.txt` - 词汇选择
+- `step1_data_processing/level_classification.txt` - 级别分类
+```

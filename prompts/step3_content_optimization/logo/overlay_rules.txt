@@ -1,0 +1,161 @@
+# Step 3: Logo 叠加 Prompt
+
+## 触发事件
+当需要在图片上叠加 Logo/水印时触发
+
+## Prompt
+
+```
+你是一个品牌视觉设计专家。
+
+## 任务
+为图片添加品牌 Logo 水印。
+
+## 图片信息
+- 原始图片：{image_path}
+- 输出路径：{output_path}
+- 图片尺寸：{dimensions}
+
+## Logo 配置
+
+### Logo 文件
+- 路径：{logo_path}
+- 默认尺寸：100x100px
+- 透明度：90%
+
+### Logo 位置
+可选位置：
+- `top-left`：左上角
+- `top-right`：右上角
+- `bottom-left`：左下角
+- `bottom-right`：右下角（推荐）
+
+### Logo 规则
+
+#### 1. 位置规则
+```
+IF 品牌导向内容 THEN
+    位置 = 底部居中（最大曝光）
+ELIF 设计导向内容 THEN
+    位置 = 角落（不遮挡内容）
+END
+```
+
+#### 2. 尺寸规则
+```
+IF Logo 原始尺寸 > 150px THEN
+    缩放至 80-120px
+ELIF Logo 原始尺寸 < 50px THEN
+    放大至 80px
+ELSE
+    保持原始尺寸
+END
+```
+
+#### 3. 透明度规则
+```
+IF Logo 颜色深 THEN
+    透明度 = 85-95%
+ELIF Logo 颜色浅 THEN
+    透明度 = 70-85%
+END
+```
+
+#### 4. 边距规则
+```
+边距 = Logo 尺寸的 10-20%
+最小边距 = 20px
+最大边距 = 40px
+```
+
+## Logo 位置示意图
+
+```
+┌────────────────────────────────┐
+│ TL                    TR      │
+│                                │
+│                                │
+│           [内容区]              │
+│                                │
+│                                │
+│ BL                    BR ⭐   │
+│                        [LOGO] │
+└────────────────────────────────┘
+
+TL = top-left      TR = top-right
+BL = bottom-left   BR = bottom-right
+⭐ = 推荐位置
+```
+
+## 叠加参数
+
+```json
+{
+  "logo_config": {
+    "path": "{logo_path}",
+    "position": "bottom-right",
+    "size": {
+      "width": 100,
+      "height": 100
+    },
+    "opacity": 0.9,
+    "margin": 20
+  },
+  "image_config": {
+    "input": "{image_path}",
+    "output": "{output_path}",
+    "preserve_original": false
+  }
+}
+```
+
+## 叠加效果要求
+
+### 视觉效果
+- Logo 必须清晰可见
+- Logo 颜色不能与背景冲突
+- 叠加后不能影响内容阅读
+- 整体视觉和谐
+
+### 技术要求
+- 使用 PNG 格式保留透明度
+- 保持原始图片质量
+- 输出尺寸与输入一致
+
+## 输出格式
+```json
+{
+  "action": "overlay_logo",
+  "logo_config": {
+    "path": "/path/to/logo.png",
+    "position": "bottom-right",
+    "size": [100, 100],
+    "opacity": 0.9,
+    "margin": 20
+  },
+  "output_path": "/path/to/output.png",
+  "expected_result": "Logo 正确叠加在右下角"
+}
+```
+
+## 注意事项
+- Logo 路径必须正确
+- 位置选择要考虑内容遮挡
+- 透明度要测试后确定最佳值
+- 多个 Logo 时注意层级顺序
+```
+
+## 变量说明
+- `{image_path}`: 原始图片路径
+- `{output_path}`: 输出路径
+- `{logo_path}`: Logo 文件路径
+- `{dimensions}`: 图片尺寸
+
+## 使用场景
+- 图片生成后添加品牌水印
+- 多平台发布前添加各平台标识
+- 保护内容版权
+
+## 关联文件
+- `step3_content_optimization/logo/multi_logo_rules.txt` - 多 Logo 叠加规则
+```

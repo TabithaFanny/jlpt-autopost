@@ -1,0 +1,17 @@
+A kawaii Japanese vocabulary learning card design in portrait format 1080x1350px with soft pastel colors. Light cream background with subtle polka dot pattern and floating decorative elements like tiny stars and hearts in pink, mint and lavender. Title section at top: large rounded pink text "{theme_cn}" with English subtitle "{theme_en}" below, decorative icons flanking. A cute decorative border runs beneath the title. Below, a 2x3 grid of vocabulary cards with rounded corners, each card featuring a soft pastel color scheme (pink, mint, lavender, peach, light blue, pale yellow). {vocab_cards_detailed}. Bottom section: "@hellowords.japanese" in cute rounded font with small heart decorations. Overall aesthetic: adorable, educational, Instagram-worthy, Japanese kawaii culture, soft lighting, cheerful and motivating.
+
+变量说明：
+- {theme_cn}: 主题中文名称（如：料理の動詞）
+- {theme_en}: 主题英文名称（如：Cooking Verbs）
+- {vocab_cards_detailed}: 详细的单词卡片描述
+
+使用场景：
+- 适合可爱风格、少女风格的内容
+- Instagram、小红书等社交媒体
+- 学习类、教育类内容
+
+特点：
+- 柔和色彩
+- 圆润设计
+- 装饰元素丰富
+- 情感化、温暖

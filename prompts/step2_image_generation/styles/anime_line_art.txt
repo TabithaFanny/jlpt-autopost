@@ -1,0 +1,36 @@
+Create a complete Japanese vocabulary learning card in portrait format (1080x1350px).
+
+Theme: {theme_cn}
+
+Layout:
+- Light blue gradient background
+- 6 vocabulary items in vertical list (3 items per column, 2 columns)
+- Each item contains: Japanese word (large), romaji, English translation, illustration on right
+- Bottom: brand name "HelloWords Japanese"
+
+Vocabulary items:
+{vocab_list}
+
+Style:
+- Japanese manga/anime line art style
+- Black and white illustrations with simple shading
+- Clean, modern, minimalist
+- Clear action poses
+- Professional educational design
+
+Colors: light blue background, black line art, minimal gray shading
+
+变量说明：
+- {theme_cn}: 主题中文名称
+- {vocab_list}: 单词列表
+
+使用场景：
+- 动漫风格、二次元风格
+- 年轻用户群体
+- 日本文化相关内容
+
+特点：
+- 线条艺术
+- 黑白为主
+- 动作清晰
+- 日系风格浓厚

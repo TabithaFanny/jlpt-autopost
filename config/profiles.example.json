@@ -1,0 +1,66 @@
+{
+  "profiles": [
+    {
+      "id": "xhs_account_1",
+      "name": "小红书账号1",
+      "platform": "xiaohongshu",
+      "enabled": true,
+      "priority": 1,
+      "browser_profile": "Profile 1",
+      "settings": {
+        "max_retries": 3,
+        "retry_delay": 60,
+        "publish_time": "08:00",
+        "tags": ["JLPT", "日语学习", "日本語", "N1", "N2"]
+      }
+    },
+    {
+      "id": "xhs_account_2",
+      "name": "小红书账号2",
+      "platform": "xiaohongshu",
+      "enabled": true,
+      "priority": 2,
+      "browser_profile": "Profile 2",
+      "settings": {
+        "max_retries": 3,
+        "retry_delay": 60,
+        "publish_time": "08:30",
+        "tags": ["JLPT", "日语", "学日语", "日语单词"]
+      }
+    },
+    {
+      "id": "ig_account_1",
+      "name": "Instagram账号1",
+      "platform": "instagram",
+      "enabled": true,
+      "priority": 1,
+      "browser_profile": "Profile 3",
+      "settings": {
+        "max_retries": 3,
+        "retry_delay": 60,
+        "publish_time": "09:00",
+        "tags": ["JLPT", "Japanese", "LearnJapanese", "日本語", "N1"]
+      }
+    },
+    {
+      "id": "twitter_account_1",
+      "name": "Twitter账号1",
+      "platform": "twitter",
+      "enabled": false,
+      "priority": 3,
+      "browser_profile": "Profile 4",
+      "settings": {
+        "max_retries": 3,
+        "retry_delay": 60,
+        "publish_time": "10:00",
+        "tags": ["JLPT", "Japanese", "日本語"]
+      }
+    }
+  ],
+  "global_settings": {
+    "concurrent_publish": false,
+    "publish_interval": 30,
+    "failure_threshold": 2,
+    "alert_on_failure": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "image_generation": {
+    "provider": "nanobanana",
+    "nanobanana": {
+      "api_url": "https://sg2.dchai.cn/v1/chat/completions",
+      "model": "Nano_Banana_Pro_2K_0",
+      "timeout": 300
+    },
+    "minimax": {
+      "api_url": "https://api.minimaxi.com/v1/image_generation",
+      "model": "image-01",
+      "timeout": 120
+    }
+  },
+  "output": {
+    "format": "{date_short}/{theme}/图{serial}.png",
+    "date_format": "M.D",
+    "base_dir": "output/thematic_cards",
+    "use_detailed_prompt": false
+  },
+  "feishu": {
+    "webhook_url": "",
+    "enabled": false
+  }
+}
