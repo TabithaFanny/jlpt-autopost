@@ -13,7 +13,7 @@ from typing import Optional
 # 导入所有步骤（相对导入）
 from .step0_health_check import run_health_check, HealthChecker
 from .step1_data_processing import VocabLoader, FlashcardGenerator, sample_new_words, generate_flashcard_json
-from .step2_card_generation import ThematicCardGenerator, generate_thematic_card, generate_for_account
+from .step2_card_generation import generate_thematic_card
 # from .legacy.single_word_card_generator import FlashcardImageGenerator, generate_all_cards  # 旧的单词卡生成器（已废弃）
 from .step3_content_optimization import ContentOptimizer, LeadCardGenerator, XHSCopyGenerator, optimize_all_cards, generate_lead_image, generate_copy
 from .step4_publishing import MultiProfilePublisher, publish_all
@@ -57,7 +57,6 @@ class JLPTPipeline:
 
         # 初始化各模块
         self.vocab_loader = VocabLoader(vocab_path, history_path)
-        self.image_generator = FlashcardImageGenerator(output_dir=str(self.output_dir / "cards"))
         self.content_optimizer = ContentOptimizer(output_dir=str(self.output_dir / "optimized"))
         self.lead_generator = LeadCardGenerator()
         self.multi_publisher = MultiProfilePublisher(screenshot_dir=str(self.logs_dir))
@@ -73,6 +72,10 @@ class JLPTPipeline:
 
     def check_env(self) -> bool:
         """检查必要环境变量"""
+        if not os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+            os.environ["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_AUTH_TOKEN"]
+            print("[INFO] Using ANTHROPIC_AUTH_TOKEN as ANTHROPIC_API_KEY")
+
         required = {
             "ANTHROPIC_API_KEY": os.environ.get("ANTHROPIC_API_KEY"),
         }
@@ -132,7 +135,8 @@ class JLPTPipeline:
         print("STEP 3: Generate Flashcard Images (Layered Synthesis)")
         print("=" * 60)
 
-        paths = generate_all_cards(cards)
+        # 新架构下 Step 2 的图片入口是 thematic card 生成器，返回单图路径
+        paths = [generate_thematic_card(cards, theme="general")]
         self.optimized_paths = paths
 
         print(f"\nGenerated {len(paths)} images:")
@@ -205,11 +209,14 @@ class JLPTPipeline:
         success_count = sum(1 for r in results if r.get("status") == "success")
         failure_count = len(results) - success_count
         success_rate = success_count / len(results) if results else 0
+        simulated_count = sum(1 for r in results if r.get("simulated"))
 
         print(f"\nPublish Summary:")
         print(f"  Total: {len(results)}")
         print(f"  Success: {success_count}")
         print(f"  Failed: {failure_count}")
+        if simulated_count > 0:
+            print(f"  Simulated: {simulated_count}")
         print(f"  Success Rate: {success_rate * 100:.1f}%")
 
         # P0 检查：全失败（100% 失败率）= 连续失败

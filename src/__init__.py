@@ -12,7 +12,7 @@ from .step1_data_processing import (
     sample_new_words,
     generate_flashcard_json,
 )
-from .step2_card_generation import FlashcardImageGenerator, generate_all_cards
+from .step2_card_generation import ThematicCardGenerator, generate_thematic_card, generate_for_account
 from .step3_content_optimization import (
     ContentOptimizer,
     LeadCardGenerator,
@@ -29,7 +29,7 @@ from .step4_publishing import (
     MultiProfilePublisher,
     publish_all,
 )
-from .step6_monitor_report import (
+from .step5_monitoring import (
     TelegramAlerter,
     AlertManager,
     DailyReportGenerator,
@@ -49,8 +49,9 @@ __all__ = [
     "sample_new_words",
     "generate_flashcard_json",
     # Image Generation
-    "FlashcardImageGenerator",
-    "generate_all_cards",
+    "ThematicCardGenerator",
+    "generate_thematic_card",
+    "generate_for_account",
     # Content Optimization
     "ContentOptimizer",
     "LeadCardGenerator",

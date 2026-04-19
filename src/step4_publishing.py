@@ -8,6 +8,7 @@ import os
 import time
 import random
 import subprocess
+import shlex
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, TYPE_CHECKING
@@ -16,34 +17,125 @@ if TYPE_CHECKING:
     from .events import EventEmitter
 
 
+def _env_flag(name: str, default: bool = False) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int, min_value: int = 0) -> int:
+    value = os.environ.get(name)
+    if value is None or value.strip() == "":
+        return default
+    try:
+        parsed = int(value)
+    except ValueError:
+        return default
+    return max(min_value, parsed)
+
+
 # ============ OpenClaw 封装 ============
 class OpenClawBrowser:
     """OpenClaw 浏览器控制封装"""
+    _capabilities_cache: Optional[dict] = None
 
     def __init__(self, profile_name: str = None, screenshot_dir: str = "logs"):
         self.profile_name = profile_name
         self.screenshot_dir = Path(screenshot_dir)
         self.screenshot_dir.mkdir(parents=True, exist_ok=True)
+        self.capabilities = self.detect_capabilities()
+
+    @classmethod
+    def detect_capabilities(cls) -> dict:
+        """检测当前 OpenClaw CLI 能力并缓存结果。"""
+        if cls._capabilities_cache is not None:
+            return cls._capabilities_cache
+
+        capabilities = {
+            "has_profile_subcommand": False,
+            "has_profile_option": False,
+            "has_legacy_selector_commands": False,
+        }
+
+        try:
+            root = subprocess.run(
+                "openclaw --help",
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            root_help = f"{root.stdout}\n{root.stderr}"
+            capabilities["has_profile_option"] = "--profile <name>" in root_help
+            capabilities["has_profile_subcommand"] = "profile *" in root_help
+        except Exception:
+            pass
+
+        try:
+            nav_help = subprocess.run(
+                "openclaw navigate --help",
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            # 旧版 selector API 会出现独立 navigate 命令用法；
+            # 新版会回到总帮助页，不包含该 usage。
+            text = f"{nav_help.stdout}\n{nav_help.stderr}"
+            capabilities["has_legacy_selector_commands"] = "Usage: openclaw navigate" in text
+        except Exception:
+            pass
+
+        cls._capabilities_cache = capabilities
+        return capabilities
 
     def _run(self, cmd: str, timeout: int = 60) -> tuple[bool, str]:
         """执行 OpenClaw 命令"""
         try:
+            # 新版 OpenClaw 没有 `profile` 子命令，需用全局 `--profile` 选项隔离状态
+            if (
+                self.profile_name
+                and cmd.startswith("openclaw ")
+                and self.capabilities.get("has_profile_option")
+                and not self.capabilities.get("has_profile_subcommand")
+            ):
+                cmd = cmd.replace(
+                    "openclaw ",
+                    f"openclaw --profile {shlex.quote(self.profile_name)} ",
+                    1,
+                )
+
             result = subprocess.run(
                 cmd, shell=True, capture_output=True, text=True, timeout=timeout
             )
-            return result.returncode == 0, result.stdout.strip()
+            output = result.stdout.strip()
+            if not output:
+                output = result.stderr.strip()
+            return result.returncode == 0, output
         except Exception as e:
             return False, str(e)
 
+    def supports_legacy_selector_commands(self) -> bool:
+        return bool(self.capabilities.get("has_legacy_selector_commands"))
+
     def switch_profile(self, name: str) -> bool:
         """切换 Profile"""
-        success, output = self._run(f"openclaw profile switch --name {name}")
-        if success:
-            print(f"[OK] Switched to profile: {name}")
-            self.profile_name = name
-        else:
-            print(f"[FAIL] Profile switch failed: {output}")
-        return success
+        self.profile_name = name
+        if self.capabilities.get("has_profile_subcommand"):
+            success, output = self._run(f"openclaw profile switch --name {name}")
+            if success:
+                print(f"[OK] Switched to profile: {name}")
+            else:
+                print(f"[FAIL] Profile switch failed: {output}")
+            return success
+
+        if self.capabilities.get("has_profile_option"):
+            print(f"[INFO] Using --profile mode: {name}")
+            return True
+
+        print("[FAIL] Profile switch failed: neither profile subcommand nor --profile option is available")
+        return False
 
     def navigate(self, url: str, timeout: int = 30) -> bool:
         """导航到 URL"""
@@ -370,6 +462,32 @@ class MultiProfilePublisher:
     def __init__(self, screenshot_dir: str = "logs"):
         self.screenshot_dir = Path(screenshot_dir)
         self.screenshot_dir.mkdir(parents=True, exist_ok=True)
+        self.skip_publish = _env_flag("SKIP_PUBLISH", default=False)
+        self.publish_dry_run = _env_flag("PUBLISH_DRY_RUN", default=False)
+        self.auto_dry_run_on_unsupported = _env_flag("PUBLISH_AUTO_DRY_RUN_ON_UNSUPPORTED", default=True)
+        self.retry_delay_seconds = _env_int("PUBLISH_RETRY_DELAY_SECONDS", default=30, min_value=0)
+        self.post_delay_min_seconds = _env_int("PUBLISH_POST_DELAY_MIN_SECONDS", default=40, min_value=0)
+        self.post_delay_max_seconds = _env_int("PUBLISH_POST_DELAY_MAX_SECONDS", default=120, min_value=0)
+        if self.post_delay_max_seconds < self.post_delay_min_seconds:
+            self.post_delay_max_seconds = self.post_delay_min_seconds
+
+        capability_probe = OpenClawBrowser(screenshot_dir=self.screenshot_dir)
+        self.legacy_selector_supported = capability_probe.supports_legacy_selector_commands()
+        if not self.skip_publish and not self.publish_dry_run and not self.legacy_selector_supported:
+            warning = (
+                "OpenClaw CLI does not support legacy selector commands "
+                "(navigate/click/type with CSS selectors)."
+            )
+            if self.auto_dry_run_on_unsupported:
+                self.publish_dry_run = True
+                print(f"[WARN] {warning} Auto-fallback to PUBLISH_DRY_RUN=1")
+            else:
+                print(f"[WARN] {warning} Real publish will fail until publisher adapter is upgraded.")
+
+        if self.skip_publish:
+            print("[INFO] Publish mode enabled: SKIP_PUBLISH=1 (skip external publish commands)")
+        elif self.publish_dry_run:
+            print("[INFO] Publish mode enabled: PUBLISH_DRY_RUN=1 (simulate publish results)")
 
     def publish_single(
         self,
@@ -388,7 +506,33 @@ class MultiProfilePublisher:
         if events and isinstance(events, EventEmitter):
             events.profile_start(profile_name, platform, str(image_path))
 
+        # 本地验证模式：跳过实际发布调用，直接返回模拟成功结果
+        if self.skip_publish or self.publish_dry_run:
+            mode = "skip_publish" if self.skip_publish else "dry_run"
+            result = {
+                "status": "success",
+                "error": None,
+                "screenshot": None,
+                "simulated": True,
+                "mode": mode,
+            }
+            print(f"[SIM] {mode}: {platform}/{profile_name} -> {image_path.name}")
+            if events and isinstance(events, EventEmitter):
+                events.profile_success(profile_name, platform, "")
+            return result
+
         browser = OpenClawBrowser(profile_name=profile_name, screenshot_dir=self.screenshot_dir)
+
+        if not browser.supports_legacy_selector_commands():
+            result = {
+                "profile": profile_name,
+                "platform": platform,
+                "status": "failed",
+                "error": "OpenClaw legacy selector commands unsupported by current CLI",
+            }
+            if events and isinstance(events, EventEmitter):
+                events.profile_failed(profile_name, platform, result["error"])
+            return result
 
         # 切换 Profile
         if not browser.switch_profile(profile_name):
@@ -481,8 +625,14 @@ class MultiProfilePublisher:
                         if attempt > 0:
                             print(f"[RETRY] Attempt {attempt + 1} for {profile['name']}")
                             if events and isinstance(events, EventEmitter):
-                                events.profile_retry(profile["name"], platform, attempt + 1, delay=30)
-                            time.sleep(30)  # 等待 30 秒
+                                events.profile_retry(
+                                    profile["name"],
+                                    platform,
+                                    attempt + 1,
+                                    delay=self.retry_delay_seconds,
+                                )
+                            if self.retry_delay_seconds > 0:
+                                time.sleep(self.retry_delay_seconds)
 
                         result = self.publish_single(profile, img_path, content, events)
 
@@ -496,11 +646,14 @@ class MultiProfilePublisher:
                         "status": result.get("status", "failed"),
                         "error": result.get("error"),
                         "screenshot": str(result.get("screenshot", "")),
+                        "simulated": result.get("simulated", False),
+                        "mode": result.get("mode", "normal"),
                         "timestamp": datetime.now().isoformat(),
                     })
 
                     # 发布间隔
-                    time.sleep(random.randint(40, 120))
+                    if not (self.skip_publish or self.publish_dry_run):
+                        time.sleep(random.randint(self.post_delay_min_seconds, self.post_delay_max_seconds))
 
             # 发射平台完成事件
             if events and isinstance(events, EventEmitter):

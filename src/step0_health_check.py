@@ -67,6 +67,18 @@ class HealthChecker:
         self.checks.append({"name": "connection", "status": "FAIL", "attempts": 3})
         return False
 
+    def check_publish_api_compat(self) -> bool:
+        """检查发布模块依赖的 OpenClaw 旧 API 是否可用（仅警告，不阻塞）。"""
+        success, output = self.run_command("openclaw navigate --help")
+        if success and "Usage: openclaw navigate" in output:
+            print("[OK] Publish API compatibility: legacy selector commands available")
+            self.checks.append({"name": "publisher_api", "status": "PASS"})
+            return True
+
+        print("[WARN] Publish API compatibility: current OpenClaw CLI lacks legacy selector commands")
+        self.checks.append({"name": "publisher_api", "status": "WARN"})
+        return True
+
     def check_directories(self) -> bool:
         """检查并创建必要目录"""
         dirs = [self.output_dir, self.logs_dir, self.cards_dir, self.optimized_dir]
@@ -114,14 +126,17 @@ class HealthChecker:
         # 3. 连接状态
         results.append(("connection", self.check_connection()))
 
-        # 4. 目录可写性
+        # 4. 发布 API 兼容性（警告，不阻塞）
+        results.append(("publisher_api", self.check_publish_api_compat()))
+
+        # 5. 目录可写性
         results.append(("directories", self.check_directories()))
 
         print("=" * 50)
 
         # 判断整体状态
         critical_failures = [name for name, ok in results if not ok and name in ["openclaw_version", "connection"]]
-        warnings = [name for name, ok in results if not ok and name in ["profiles", "directories"]]
+        warnings = [name for name, ok in results if not ok and name in ["profiles", "publisher_api", "directories"]]
 
         if critical_failures:
             overall_status = "FAIL"

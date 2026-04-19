@@ -5,6 +5,7 @@ US-007: 生成小红书文案
 """
 
 import json
+import os
 import random
 from datetime import datetime
 from pathlib import Path
@@ -610,6 +611,53 @@ class XHSCopyGenerator:
         from anthropic.types import TextBlock
         self.client = Anthropic(api_key=api_key)
         self.TextBlock = TextBlock
+        self.model_candidates = self._build_model_candidates()
+
+    def _build_model_candidates(self) -> list[str]:
+        """构建模型候选列表，优先使用环境变量配置。"""
+        candidates = []
+
+        configured_model = os.environ.get("ANTHROPIC_MODEL", "").strip()
+        if configured_model:
+            candidates.append(configured_model)
+
+        for model in [
+            "claude-sonnet-4-20250514",
+            "claude-3-7-sonnet-20250219",
+            "claude-3-5-sonnet-20241022",
+        ]:
+            if model not in candidates:
+                candidates.append(model)
+
+        return candidates
+
+    def _build_fallback_copy(
+        self,
+        cards_data: list[dict],
+        level: str,
+        theme: str,
+        theme_config: dict,
+    ) -> dict:
+        """在 Claude 全部不可用时，返回可发布的兜底文案。"""
+        words = [f"{c.get('word', '')}（{c.get('kana', '')}）" for c in cards_data if c.get("word")]
+        words_text = "、".join(words[:8]) if words else "今日词汇"
+
+        theme_tags = THEME_HASHTAGS.get(theme, DEFAULT_HASHTAGS)
+        merged_tags = theme_tags + [t for t in DEFAULT_HASHTAGS if t not in theme_tags]
+
+        return {
+            "title": f"📘 JLPT{level} 词汇打卡",
+            "body": (
+                f"{theme_config['hook']}\n\n"
+                f"今日学习词汇：{words_text}\n\n"
+                "记忆顺序建议：先读假名 -> 联想场景 -> 用中文复述含义。\n"
+                "收藏这条，明天继续打卡。"
+            ),
+            "hashtags": merged_tags[:15],
+            "theme": theme,
+            "level": level,
+            "fallback": True,
+        }
 
     def _detect_primary_theme(self, cards_data: list[dict]) -> str:
         """检测主要主题"""
@@ -695,30 +743,43 @@ class XHSCopyGenerator:
             memory_tips=memory_tips
         )
 
-        response = self.client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=2048,
-            system=XHS_COPY_SYSTEM,
-            messages=[{"role": "user", "content": user_prompt}]
-        )
+        last_error = None
 
-        # 安全地提取 TextBlock 的文本内容
-        text_blocks = [block.text for block in response.content if isinstance(block, self.TextBlock)]
-        raw = text_blocks[0].strip() if text_blocks else ""
-        if raw.startswith("```"):
-            lines = raw.split("\n")
-            raw = "\n".join(lines[1:-1])
+        for model in self.model_candidates:
+            try:
+                print(f"[INFO] Trying copy model: {model}")
+                response = self.client.messages.create(
+                    model=model,
+                    max_tokens=2048,
+                    system=XHS_COPY_SYSTEM,
+                    messages=[{"role": "user", "content": user_prompt}]
+                )
 
-        copy_data = json.loads(raw)
+                # 安全地提取 TextBlock 的文本内容
+                text_blocks = [block.text for block in response.content if isinstance(block, self.TextBlock)]
+                raw = text_blocks[0].strip() if text_blocks else ""
+                if raw.startswith("```"):
+                    lines = raw.split("\n")
+                    raw = "\n".join(lines[1:-1])
 
-        # 继承主题信息
-        copy_data["theme"] = theme
-        copy_data["level"] = level
+                copy_data = json.loads(raw)
 
-        print(f"[OK] Generated XHS copy: {copy_data.get('title', '')}")
-        print(f"     Theme: {theme}, Hashtags: {len(copy_data.get('hashtags', []))}")
+                # 继承主题信息
+                copy_data["theme"] = theme
+                copy_data["level"] = level
+                copy_data["fallback"] = False
+                copy_data["model_used"] = model
 
-        return copy_data
+                print(f"[OK] Generated XHS copy: {copy_data.get('title', '')}")
+                print(f"     Theme: {theme}, Hashtags: {len(copy_data.get('hashtags', []))}")
+
+                return copy_data
+            except Exception as e:
+                last_error = e
+                print(f"[WARN] Copy model failed ({model}): {e}")
+
+        print(f"[WARN] All copy models failed, using fallback copy: {last_error}")
+        return self._build_fallback_copy(cards_data, level, theme, theme_config)
 
     def save_copy(self, copy_data: dict, date: str = None) -> Path:
         """保存文案"""

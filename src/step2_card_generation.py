@@ -14,7 +14,12 @@ from anthropic import Anthropic
 from anthropic.types import TextBlock
 
 # 导入图片生成服务抽象层
-from image_generator_service import create_image_generator
+try:
+    # 包内导入（python -m / import src.*）
+    from .image_generator_service import create_image_generator
+except ImportError:
+    # 兼容脚本直跑（python src/step2_card_generation.py）
+    from image_generator_service import create_image_generator
 
 
 # ============ Prompt 生成系统提示词 ============
@@ -110,6 +115,25 @@ class DetailedPromptGenerator:
         self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
         self.api_base = api_base or os.environ.get("ANTHROPIC_BASE_URL", "https://api.minimaxi.com/anthropic")
         self.client = Anthropic(api_key=self.api_key, base_url=self.api_base)
+        self.model_candidates = self._build_model_candidates()
+
+    def _build_model_candidates(self) -> list[str]:
+        """构建模型候选列表，优先使用环境变量配置。"""
+        candidates = []
+
+        configured_model = os.environ.get("ANTHROPIC_MODEL", "").strip()
+        if configured_model:
+            candidates.append(configured_model)
+
+        for model in [
+            "claude-sonnet-4-20250514",
+            "claude-3-7-sonnet-20250219",
+            "claude-3-5-sonnet-20241022",
+        ]:
+            if model not in candidates:
+                candidates.append(model)
+
+        return candidates
 
     def _format_vocab_list(self, cards_data: list[dict]) -> str:
         """格式化词汇列表"""
@@ -166,17 +190,26 @@ class DetailedPromptGenerator:
         print(f"[INFO] Style: {style_config['name']}")
         print(f"[INFO] Theme: {theme_title}")
 
-        # 调用 Claude API
-        try:
-            response = self.client.messages.create(
-                model="claude-sonnet-4-20250514",
-                max_tokens=2048,
-                system=PROMPT_GENERATOR_SYSTEM,
-                messages=[{"role": "user", "content": user_prompt}]
-            )
-        except Exception as e:
-            print(f"[ERROR] Claude API call failed: {e}")
-            raise
+        # 调用 Claude API（支持候选模型降级）
+        response = None
+        last_error = None
+        for model in self.model_candidates:
+            try:
+                print(f"[INFO] Trying prompt model: {model}")
+                response = self.client.messages.create(
+                    model=model,
+                    max_tokens=2048,
+                    system=PROMPT_GENERATOR_SYSTEM,
+                    messages=[{"role": "user", "content": user_prompt}]
+                )
+                break
+            except Exception as e:
+                last_error = e
+                print(f"[WARN] Prompt model failed ({model}): {e}")
+
+        if response is None:
+            print(f"[ERROR] Claude API call failed for all models: {last_error}")
+            raise RuntimeError(f"Prompt generation failed for all models: {last_error}")
 
         # 调试信息
         print(f"[DEBUG] Response type: {type(response)}")
